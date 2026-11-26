@@ -1,0 +1,23 @@
+{
+  "name": "@lomi/db",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "db:generate": "prisma generate",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "echo 'no tests in @lomi/db'",
+    "migrate:deploy": "prisma migrate deploy",
+    "migrate:dev": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "~6.19.0"
+  },
+  "devDependencies": {
+    "prisma": "~6.19.0",
+    "typescript": "~5.9.3"
+  }
+}

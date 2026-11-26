@@ -1,0 +1,40 @@
+{
+  "name": "@lomi/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "seed": "node dist/seed.js",
+    "dev": "tsc -p tsconfig.build.json && node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lomi/contracts": "workspace:*",
+    "@lomi/db": "workspace:*",
+    "@lomi/queue": "workspace:*",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.2",
+    "pino": "^9.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0",
+    "@nestjs/throttler": "^6.4.0",
+    "helmet": "^8.1.0",
+    "ioredis": "5.11.1"
+  },
+  "devDependencies": {
+    "@types/multer": "^2.0.0",
+    "@types/supertest": "^6.0.0",
+    "supertest": "^7.1.0",
+    "typescript": "~5.9.3",
+    "unplugin-swc": "^1.5.0",
+    "@swc/core": "^1.13.0",
+    "@nestjs/testing": "^11.1.0",
+    "@types/express": "^5.0.0"
+  }
+}
