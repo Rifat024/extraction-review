@@ -36,7 +36,7 @@ export function DocumentText({ documentId, versionNumber, quote, ready }: Docume
       {range ? (
         <>
           {content.slice(0, range[0])}
-          <mark ref={highlightRef}>{content.slice(range[0], range[1])}</mark>
+          <mark ref={highlightRef} key={`${range[0]}-${range[1]}`} className="sweep">{content.slice(range[0], range[1])}</mark>
           {content.slice(range[1])}
         </>
       ) : content}

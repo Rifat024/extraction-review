@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { IN_PROGRESS_STATUSES, POLL_INTERVAL_MS } from './constants';
 
 export interface Route {
+  page: 'landing' | 'queue' | 'document';
   documentId: string | null;
   version: number | undefined;
 }
@@ -12,10 +13,11 @@ function parseHash(hash: string): Route {
     const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
     const encodedId = /^\/documents\/([^/]+)$/.exec(path)?.[1];
     const version = Number(new URLSearchParams(query).get('version'));
-    return { documentId: encodedId ? decodeURIComponent(encodedId) : null, version: version > 0 ? version : undefined };
+    if (encodedId) return { page: 'document', documentId: decodeURIComponent(encodedId), version: version > 0 ? version : undefined };
+    return { page: path === '/queue' ? 'queue' : 'landing', documentId: null, version: undefined };
   } catch (err: any) {
     console.error('route parse failed', err?.message);
-    return { documentId: null, version: undefined };
+    return { page: 'landing', documentId: null, version: undefined };
   }
 }
 

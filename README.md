@@ -14,7 +14,8 @@ docker compose up
 Open **http://localhost:8080**. Migrations run and version 1 of the three fixture documents is
 seeded and queued automatically; they reach `Extracted` within a few seconds.
 
-What to click first:
+What to click first: the landing page explains the flow in three steps; **Review waiting values** opens
+the queue, which leads with how many values need review and accepts a dropped PDF.
 
 1. **Invoice — Meridian Office Supplies.** Values that need you are on top, each beside its
    quote; click a card to highlight the quote in the document text on the right. Approve a few,

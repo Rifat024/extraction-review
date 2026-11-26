@@ -2,6 +2,8 @@ import type { Comparison, DocumentType, ReviewState, VersionStatus } from '@lomi
 
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '/api';
 export const POLL_INTERVAL_MS = 2000;
+export const QUEUE_HREF = '#/queue';
+export const REPOSITORY_URL = 'https://github.com/Rifat024/extraction-review';
 
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   invoice: 'Invoice',

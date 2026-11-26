@@ -65,7 +65,10 @@ export function ValueCard({ documentId, value, reviewable, selected, onSelect }:
   return (
     <article className={`value-card ${selected ? 'selected' : ''} state-${value.reviewState}`} onClick={onSelect}>
       <header>
-        <h3>{fieldLabel(value.field)}</h3>
+        <div className="field-heading">
+          <h3>{fieldLabel(value.field)}</h3>
+          <span className="type-chip">{value.valueType}</span>
+        </div>
         <div className="badges">
           {value.comparison === 'changed' && <span className="badge changed">Changed in this version</span>}
           <ReviewBadge state={value.reviewState} />
@@ -82,7 +85,7 @@ export function ValueCard({ documentId, value, reviewable, selected, onSelect }:
         </p>
       )}
 
-      {value.evidence && <blockquote className="evidence">{value.evidence}</blockquote>}
+      {value.evidence && <blockquote className="evidence"><mark>{value.evidence}</mark></blockquote>}
 
       {value.reviewState === 'carried_over' && value.latestReview && (
         <p className="meta">Review carried over from v{value.latestReview.carriedFromVersion}: {reviewSummary(value.latestReview)}</p>
@@ -95,8 +98,8 @@ export function ValueCard({ documentId, value, reviewable, selected, onSelect }:
         <div className="previous">
           <span className="previous-label">v{value.previous.versionNumber}</span>
           <span>{value.previous.value ?? <em>not found</em>}</span>
-          {value.previous.evidence && <span className="muted"> · “{value.previous.evidence}”</span>}
-          <span className="muted"> · {reviewSummary(value.previous.latestReview)}</span>
+          {value.previous.evidence && <span className="muted">from “{value.previous.evidence}”</span>}
+          <span className="muted">{reviewSummary(value.previous.latestReview)}</span>
         </div>
       )}
 
