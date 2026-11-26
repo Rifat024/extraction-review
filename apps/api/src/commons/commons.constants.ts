@@ -15,5 +15,6 @@ export const ERROR_MESSAGES: Record<string, string> = {
   ID_INVALID: 'The id in the URL is not valid.',
   RATE_LIMITED: 'Too many requests. Slow down and try again shortly.',
   IP_BLOCKED: 'Requests from this address are temporarily blocked.',
+  PAYLOAD_TOO_LARGE: 'The request body or file is too large.',
   INTERNAL_ERROR: 'Something went wrong.',
 };

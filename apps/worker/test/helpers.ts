@@ -74,7 +74,7 @@ export async function createInvoice(harness: Harness, type: DocumentType = 'invo
     },
     select: { id: true, versions: { select: { id: true } } },
   });
-  return { documentId: document.id, versionId: document.versions[0].id };
+  return { documentId: document.id, versionId: document.versions[0]?.id ?? '' };
 }
 
 export async function addVersion(harness: Harness, documentId: string, fileName: string): Promise<string> {

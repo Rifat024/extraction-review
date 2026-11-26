@@ -22,7 +22,3 @@ RUN pnpm turbo run build
 FROM build AS runtime
 ENV NODE_ENV=production
 ENV FIXTURES_DIR=/repo/fixtures
-
-FROM nginx:1.27-alpine AS web
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /repo/apps/web/dist /usr/share/nginx/html

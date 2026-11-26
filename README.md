@@ -210,9 +210,11 @@ spend an LLM call on a version nobody will review.
   variables (`RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS`, `IP_BAN_STRIKES`, `IP_BAN_STRIKE_WINDOW_MS`,
   `IP_BAN_MS`). If Redis is unreachable these checks fail open and log the error, so a Redis
   outage doesn't take the API down with it.
-- **Client IP resolution**: Express `trust proxy` is limited to loopback and private ranges
-  (the nginx container), so `X-Forwarded-For` from the internet cannot spoof the address used
-  for limits and bans.
+- **Client IP resolution**: the API trusts `X-Forwarded-For` only from loopback by default. Compose
+  pins nginx to `172.28.0.10` and sets `TRUST_PROXY` to exactly that address; nginx resolves the
+  client address itself and overwrites the header. The API port is published on `127.0.0.1` only,
+  and direct callers come from the Docker gateway, which is not trusted, so a spoofed header
+  cannot change the address used for limits and bans.
 - **Edge limits in nginx**: 20 req/s per IP with a burst of 40 on `/api`, `client_max_body_size`,
   `server_tokens off`, and CSP / `X-Frame-Options` / `nosniff` / `Referrer-Policy` headers.
 - **API hardening**: Helmet headers, `x-powered-by` removed, 50 KB JSON body limit, 10 MB PDF
@@ -223,7 +225,15 @@ spend an LLM call on a version nobody will review.
   returns is stored unless its evidence is found verbatim in the document and supports the
   value; everything goes to a human before it counts.
 - **Error handling**: every function catches its errors and logs, rethrows or returns a coded
-  failure; no request path can fail silently or leak an unhandled exception.
+  failure. A global exception filter gives every failure, including body-parser and upload-size
+  errors, the same `{ statusCode, code, message }` shape without stack traces. API and worker
+  log unhandled rejections and exit on uncaught exceptions so Docker restarts them clean; the
+  worker's state is in Postgres, so a restart loses nothing. The UI has an error boundary and
+  logs every failed query or mutation.
+- **Compile-time checks**: `strict` plus `noUncheckedIndexedAccess`, `noImplicitReturns`,
+  `noFallthroughCasesInSwitch`, `noImplicitOverride` and unused-code checks; type-aware lint rules
+  for floating or misused promises, exhaustive switches and optional chaining; `any` is rejected
+  everywhere except catch variables.
 
 Not done here, needed before production: authentication and per-tenant authorization (see below).
 
@@ -239,6 +249,15 @@ Not done here, needed before production: authentication and per-tenant authoriza
 | Who may be reviewed | only the current, extracted version | reviewing a superseded version would never carry forward; old versions are read-only history |
 | Gaps | reviewable: "Confirm not present" or correct with a value | a gap is a finding that needs a human too |
 | Structured output vs forced tool call | structured outputs (`output_config.format`) | schema-valid JSON without a tool round trip |
+
+## Deploy (Render)
+
+`render.yaml` is a Render Blueprint that mirrors the compose stack with the same Dockerfiles:
+Postgres, Key Value (Redis), a private API service (runs migrations and the idempotent seed on
+start), a background worker, and the public nginx web service. In Render: **New → Blueprint**,
+pick this repository, and enter `ANTHROPIC_API_KEY` when prompted. The free Key Value instance
+has no persistence, which this design tolerates: a restart only empties the queue, and the
+reconciler rebuilds it from Postgres.
 
 ## Tests
 

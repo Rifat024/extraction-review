@@ -70,6 +70,7 @@ describe('API security', () => {
       .post('/values/abc/review')
       .set('Content-Type', 'application/json')
       .send(JSON.stringify({ action: 'approve', note: 'x'.repeat(60_000) }))
-      .expect(413);
+      .expect(413)
+      .expect((response) => expect(response.body.code).toBe('PAYLOAD_TOO_LARGE'));
   });
 });

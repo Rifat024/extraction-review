@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { CONFIG_ERRORS, DEFAULT_MODEL, EXTRACTION_LIMITS, SYSTEM_PROMPT } from './extraction.constants';
-import type { ExtractionRequest, Extractor, LlmExtractionResult, RawExtraction } from './extraction.interfaces';
+import type { ExtractionRequest, Extractor, LlmExtractionResult } from './extraction.interfaces';
 import { ExtractionError } from './errors';
 import { buildOutputSchema, buildUserPrompt } from './prompt';
 
@@ -65,7 +65,7 @@ export class AnthropicExtractor implements Extractor {
         model: response.model,
         prompt: `${SYSTEM_PROMPT}\n\n${prompt}`,
         rawResponse: { content: response.content, usage: response.usage, stopReason: response.stop_reason },
-        fields: response.parsed_output as RawExtraction,
+        fields: response.parsed_output,
       };
     } catch (err: any) {
       throw classifyApiError(err);

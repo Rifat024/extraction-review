@@ -38,7 +38,9 @@ export class DocumentsRepository {
         },
         select: { id: true, versions: { select: { id: true } } },
       });
-      return { documentId: document.id, versionId: document.versions[0].id, versionNumber: 1 };
+      const firstVersion = document.versions[0];
+      if (!firstVersion) throw new Error('first version was not created');
+      return { documentId: document.id, versionId: firstVersion.id, versionNumber: 1 };
     } catch (err: any) {
       throw new Error(`document creation failed: ${err?.message}`);
     }
@@ -121,10 +123,12 @@ export class DocumentsRepository {
           versions: { orderBy: { versionNumber: 'desc' }, take: 1, select: VERSION_SUMMARY_SELECT },
         },
       });
-      const withVersion = documents.filter((document) => document.versions.length > 0);
-      const progress = await this.progressByVersion(withVersion.map((document) => document.versions[0].id));
-      return withVersion.map((document) => {
+      const withVersion = documents.flatMap((document) => {
         const current = document.versions[0];
+        return current ? [{ ...document, current }] : [];
+      });
+      const progress = await this.progressByVersion(withVersion.map((document) => document.current.id));
+      return withVersion.map(({ current, ...document }) => {
         return {
           id: document.id,
           type: asDocumentType(document.type),

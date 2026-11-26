@@ -124,12 +124,12 @@ describe('extraction coordination', () => {
     const values = Object.fromEntries((await valuesOf(versionTwoId)).map((value) => [value.fieldKey, value]));
     expect(values.due_date).toMatchObject({ reviewState: 'pending', comparison: 'changed', value: '2025-11-13' });
     expect(values.total_amount).toMatchObject({ reviewState: 'pending', comparison: 'changed', value: '6126.45' });
-    expect(values.due_date.previousValueId).not.toBeNull();
+    expect(values.due_date?.previousValueId).not.toBeNull();
     for (const field of ['invoice_number', 'issue_date', 'vendor_name']) {
       expect(values[field]).toMatchObject({ reviewState: 'carried_over', comparison: 'unchanged' });
-      expect(values[field].reviews).toHaveLength(1);
+      expect(values[field]?.reviews).toHaveLength(1);
     }
-    expect(values.vendor_name.reviews[0]).toMatchObject({ action: 'correct', correctedValue: 'Meridian Office Supplies LLC' });
+    expect(values.vendor_name?.reviews[0]).toMatchObject({ action: 'correct', correctedValue: 'Meridian Office Supplies LLC' });
 
     const versionTwo = await harness.prisma.documentVersion.findUniqueOrThrow({ where: { id: versionTwoId } });
     expect(versionTwo.baseVersionId).toBe(versionId);
@@ -146,7 +146,7 @@ describe('extraction coordination', () => {
     expect(await inFlight).toBe('lost_claim');
     const versionOne = await harness.prisma.documentVersion.findUniqueOrThrow({ where: { id: versionId }, include: { runs: true } });
     expect(versionOne.status).toBe('superseded');
-    expect(versionOne.runs[0].outcome).toBe('discarded');
+    expect(versionOne.runs[0]?.outcome).toBe('discarded');
     expect(await valuesOf(versionId)).toHaveLength(0);
 
     harness.extractor.delayMs = 0;

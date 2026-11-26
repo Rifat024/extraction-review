@@ -75,6 +75,14 @@ describe('documents API', () => {
     expect(missingFile.body.code).toBe('FILE_REQUIRED');
   });
 
+  it('returns coded errors for unknown routes and oversized uploads', async () => {
+    expect((await request(app.getHttpServer()).get('/nope').expect(404)).body.code).toBe('NOT_FOUND');
+    const oversized = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(11 * 1024 * 1024)]);
+    const tooLarge = await request(app.getHttpServer()).post('/documents').field('type', 'invoice')
+      .attach('file', oversized, 'big.pdf').expect(413);
+    expect(tooLarge.body.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+
   it('returns coded 404s', async () => {
     expect((await request(app.getHttpServer()).get('/documents/missing').expect(404)).body.code).toBe('DOCUMENT_NOT_FOUND');
     expect((await request(app.getHttpServer()).post('/values/missing/review').send({ action: 'approve' }).expect(404)).body.code).toBe('VALUE_NOT_FOUND');

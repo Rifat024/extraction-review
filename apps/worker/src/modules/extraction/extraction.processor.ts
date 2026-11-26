@@ -23,6 +23,7 @@ export class ExtractionProcessor implements OnApplicationBootstrap, OnApplicatio
         { connection: redisConnection(this.config.redisUrl), concurrency: this.config.concurrency },
       );
       this.worker.on('error', (err) => logger.error({ err: err.message }, 'queue worker error'));
+      this.worker.on('failed', (job, err) => logger.error({ versionId: job?.data.versionId, err: err.message }, 'extraction job failed; reconciler will retry'));
       logger.info({ concurrency: this.config.concurrency }, 'extraction worker started');
     } catch (err: any) {
       logger.error({ err: err?.message }, 'extraction worker start failed');

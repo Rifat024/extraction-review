@@ -39,7 +39,7 @@ export function loadConfig(): ApiConfig {
         banStrikes: numberFromEnv('IP_BAN_STRIKES', IP_BAN_DEFAULTS.strikes),
         banStrikeWindowMs: numberFromEnv('IP_BAN_STRIKE_WINDOW_MS', IP_BAN_DEFAULTS.strikeWindowMs),
         banMs: numberFromEnv('IP_BAN_MS', IP_BAN_DEFAULTS.banMs),
-        trustProxy: process.env.TRUST_PROXY ?? 'loopback, uniquelocal',
+        trustProxy: process.env.TRUST_PROXY ?? 'loopback',
       },
     };
   } catch (err: any) {

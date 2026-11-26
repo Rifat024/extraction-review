@@ -34,7 +34,8 @@ export function valueSupportedByEvidence(valueType: FieldValueType, value: strin
         const evidenceNumbers = numbersIn(evidence);
         const hasYear = evidenceNumbers.includes(Number(year));
         const hasDay = evidenceNumbers.includes(Number(day));
-        const hasMonth = lowered.includes(MONTH_NAMES[Number(month) - 1].slice(0, 3))
+        const monthName = MONTH_NAMES[Number(month) - 1]?.slice(0, 3);
+        const hasMonth = (monthName !== undefined && lowered.includes(monthName))
           || evidenceNumbers.includes(Number(month));
         return hasYear && hasMonth && hasDay;
       }

@@ -9,10 +9,10 @@ export interface Route {
 
 function parseHash(hash: string): Route {
   try {
-    const [path, query = ''] = hash.replace(/^#/, '').split('?');
-    const match = /^\/documents\/([^/]+)$/.exec(path);
+    const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
+    const encodedId = /^\/documents\/([^/]+)$/.exec(path)?.[1];
     const version = Number(new URLSearchParams(query).get('version'));
-    return { documentId: match ? decodeURIComponent(match[1]) : null, version: version > 0 ? version : undefined };
+    return { documentId: encodedId ? decodeURIComponent(encodedId) : null, version: version > 0 ? version : undefined };
   } catch (err: any) {
     console.error('route parse failed', err?.message);
     return { documentId: null, version: undefined };

@@ -8,6 +8,7 @@ import { AppModule } from './app.module';
 import { API_CONFIG } from './commons/commons.constants';
 import type { ApiConfig } from './commons/config';
 import { logger } from './commons/logger';
+import { installProcessHandlers } from './commons/process-handlers';
 import { DocumentsService } from './modules/documents/documents.service';
 
 interface ManifestDocument {
@@ -21,6 +22,7 @@ interface ManifestDocument {
 async function seed(): Promise<void> {
   let app: INestApplicationContext | null = null;
   try {
+    installProcessHandlers(logger);
     app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
     const config = app.get<ApiConfig>(API_CONFIG);
     const documentsService = app.get(DocumentsService);

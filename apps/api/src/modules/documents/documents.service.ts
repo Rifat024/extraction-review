@@ -41,6 +41,7 @@ export class DocumentsService {
   private async summary(documentId: string): Promise<DocumentSummary> {
     try {
       const [summary] = await this.repository.listSummaries(documentId);
+      if (!summary) throw new Error(`document ${documentId} disappeared after write`);
       return summary;
     } catch (err: any) {
       logger.error({ err: err?.message, documentId }, 'summary lookup failed');

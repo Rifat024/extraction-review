@@ -23,8 +23,8 @@ export function DocumentList() {
         <h2>Documents</h2>
         {documents.isPending && <p className="muted">Loading…</p>}
         {documents.isError && <p className="error">{documents.error.message}</p>}
-        {documents.data && documents.data.length === 0 && <p className="muted">No documents yet.</p>}
-        {documents.data && documents.data.length > 0 && (
+        {documents.data?.length === 0 && <p className="muted">No documents yet.</p>}
+        {documents.data !== undefined && documents.data.length > 0 && (
           <table className="documents">
             <thead>
               <tr><th>Document</th><th>Type</th><th>Version</th><th>Status</th><th>Needs review</th><th>Progress</th></tr>
