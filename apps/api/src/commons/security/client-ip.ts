@@ -1,18 +1,30 @@
+import { isIP } from 'node:net';
 import type { Request } from 'express';
 import { logger } from '../logger';
 import type { SecurityConfig } from './security.interfaces';
 
 /**
- * The address used for rate limits and bans. Behind an edge that sets a dedicated client-IP
- * header (and overwrites any value the client sent), that header is authoritative; otherwise
- * Express resolves it from X-Forwarded-For through the configured trusted proxies.
+ * The address used for rate limits and bans. A configured client-IP header is honored only when
+ * the direct peer is a trusted proxy (the same check Express applies to X-Forwarded-For) and the
+ * value is a valid IP; otherwise Express's own resolution through the trusted proxies is used.
  */
+function peerIsTrustedProxy(request: Request): boolean {
+  try {
+    const isTrusted = request.app.get('trust proxy fn') as ((address: string, hop: number) => boolean) | undefined;
+    const peer = request.socket.remoteAddress;
+    return Boolean(peer && isTrusted?.(peer, 0));
+  } catch (err: any) {
+    logger.error({ err: err?.message }, 'trusted proxy check failed');
+    return false;
+  }
+}
+
 export function resolveClientIp(request: Request, security: SecurityConfig): string {
   try {
-    if (security.clientIpHeader) {
+    if (security.clientIpHeader && peerIsTrustedProxy(request)) {
       const value = request.headers[security.clientIpHeader];
-      const first = (Array.isArray(value) ? value[0] : value)?.split(',')[0]?.trim();
-      if (first) return first;
+      const candidate = (Array.isArray(value) ? value[0] : value)?.trim();
+      if (candidate && isIP(candidate)) return candidate;
     }
     return request.ip ?? '';
   } catch (err: any) {

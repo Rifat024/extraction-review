@@ -273,8 +273,16 @@ Trade-offs of the free tier, all covered by the design:
   reconciler rebuilds.
 
 Serving the UI from the API keeps one origin, so there are no service hostnames to hard-code and
-no CORS to open. `TRUST_PROXY=1` trusts exactly Render's load balancer, so a client can't spoof
-its address with a leading `X-Forwarded-For` entry.
+no CORS to open.
+
+Client IP on Render was measured, not assumed: requests arrive as client → Cloudflare edge →
+Render's internal proxy, and both proxy hops change per request, so a positional
+`X-Forwarded-For` hop count keys rate limits on a different proxy address every time. Render's
+edge sets `CF-Connecting-IP` to the real client and rejects requests that try to supply it, so
+the API uses `CLIENT_IP_HEADER=cf-connecting-ip`, honored only when the direct peer is in Render's
+private range (`TRUST_PROXY=10.0.0.0/8`) and the value is a valid IP. A spoofed
+`X-Forwarded-For` entry is ignored. `LOG_IP_HEADERS=true` logs the forwarding headers if this ever
+needs re-checking.
 
 ## Tests
 

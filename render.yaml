@@ -26,7 +26,9 @@ services:
       - key: SERVE_UI_DIR
         value: /repo/apps/web/dist
       - key: TRUST_PROXY
-        value: "1"
+        value: 10.0.0.0/8
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_MODEL

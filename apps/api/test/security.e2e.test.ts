@@ -93,6 +93,7 @@ describe('API security', () => {
       for (let index = 0; index < 3; index += 1) await fromEdge('198.51.100.20').expect(200);
       expect((await fromEdge('198.51.100.20').expect(429)).body.code).toBe('RATE_LIMITED');
       await fromEdge('198.51.100.21').expect(200);
+      for (let index = 0; index < 4; index += 1) await fromEdge('not-an-ip, 198.51.100.22').expect(200);
     } finally {
       config.security.clientIpHeader = undefined;
     }
