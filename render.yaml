@@ -1,5 +1,5 @@
-# Render Blueprint. Service URLs below assume Render grants these names as onrender.com
-# subdomains; if Render adds a suffix, update CORS_ORIGIN, VITE_API_BASE and the CSP to match.
+# Render Blueprint. The API container also serves the UI, so the UI calls the API on its own
+# origin: no cross-service hostnames to guess and no CORS.
 databases:
   - name: extraction-review-db
     plan: free
@@ -15,7 +15,7 @@ services:
     ipAllowList: []
 
   - type: web
-    name: extraction-review-api
+    name: extraction-review
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
@@ -23,10 +23,10 @@ services:
     dockerCommand: sh -c "pnpm --filter @lomi/db migrate:deploy && pnpm --filter @lomi/api seed && node apps/api/dist/main.js"
     healthCheckPath: /health
     envVars:
+      - key: SERVE_UI_DIR
+        value: /repo/apps/web/dist
       - key: TRUST_PROXY
         value: "1"
-      - key: CORS_ORIGIN
-        value: https://extraction-review-ui.onrender.com
       - key: DATABASE_URL
         fromDatabase: { name: extraction-review-db, property: connectionString }
       - key: REDIS_URL
@@ -48,24 +48,3 @@ services:
         fromDatabase: { name: extraction-review-db, property: connectionString }
       - key: REDIS_URL
         fromService: { type: keyvalue, name: extraction-review-redis, property: connectionString }
-
-  - type: web
-    name: extraction-review-ui
-    runtime: static
-    buildCommand: npx -y pnpm@12.16.1 install --frozen-lockfile --filter "@lomi/web..." && npx -y pnpm@12.16.1 turbo run build --filter=@lomi/web
-    staticPublishPath: ./apps/web/dist
-    envVars:
-      - key: NODE_VERSION
-        value: "24"
-      - key: VITE_API_BASE
-        value: https://extraction-review-api.onrender.com
-    headers:
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; connect-src 'self' https://extraction-review-api.onrender.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Referrer-Policy
-        value: no-referrer

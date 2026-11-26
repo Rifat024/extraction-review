@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import helmet from 'helmet';
@@ -15,6 +16,7 @@ const SECURITY_ENV = {
   BLOCKED_IPS: '203.0.113.9',
   TRUST_PROXY: 'loopback',
   CORS_ORIGIN: 'https://ui.example.test',
+  SERVE_UI_DIR: join(__dirname, 'fixtures/ui'),
 };
 
 describe('API security', () => {
@@ -69,6 +71,16 @@ describe('API security', () => {
     for (let index = 0; index < 6; index += 1) {
       await request(app.getHttpServer()).get('/health').set('X-Forwarded-For', '198.51.100.6').expect(200, { status: 'ok' });
     }
+  });
+
+  it('ignores spoofed leading X-Forwarded-For entries', async () => {
+    await request(app.getHttpServer()).get('/documents').set('X-Forwarded-For', '203.0.113.9, 198.51.100.8').expect(200);
+  });
+
+  it('serves the bundled UI from the API origin when configured', async () => {
+    const page = await request(app.getHttpServer()).get('/').expect(200);
+    expect(page.headers['content-type']).toContain('text/html');
+    expect(page.text).toContain('<div id="root">');
   });
 
   it('rejects denylisted addresses outright', async () => {

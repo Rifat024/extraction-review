@@ -17,6 +17,8 @@ COPY packages/extraction/package.json packages/extraction/
 COPY packages/queue/package.json packages/queue/
 RUN pnpm install --frozen-lockfile
 COPY . .
+# The UI bundled into this image is served by the API itself, so it calls the API on its own origin.
+ENV VITE_API_BASE=""
 RUN pnpm turbo run build
 
 FROM build AS runtime

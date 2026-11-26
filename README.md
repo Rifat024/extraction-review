@@ -256,18 +256,18 @@ Not done here, needed before production: authentication and per-tenant authoriza
 
 | Piece | Render type | Plan |
 |---|---|---|
-| UI | static site, calls the API directly (CORS allows only the UI origin) | free |
-| API | Docker web service; runs migrations and the idempotent seed on start, `/health` check | free |
+| API + UI | Docker web service; serves the built UI from the same origin, runs migrations and the idempotent seed on start, `/health` check | free |
 | Worker | Docker background worker | `0.5c-512mb` (Render has no free workers) |
 | Postgres | database, private network only | free |
 | Redis | Key Value, private network only, `noeviction` | free |
 
 In Render: **New → Blueprint**, pick this repository, and enter `ANTHROPIC_API_KEY` when prompted.
-The free API sleeps after inactivity, so the first request can take up to a minute. The free Key
-Value instance has no persistence, which this design tolerates: a restart only empties the
-queue, and the reconciler rebuilds it from Postgres. The UI calls the API cross-origin instead
-of through a proxy so the API sees each client's real IP (`TRUST_PROXY=1`, Render's load
-balancer) for rate limiting and bans.
+Serving the UI from the API container keeps one origin, so there are no service hostnames to
+hard-code and no CORS to open. The free web service sleeps after inactivity, so the first request
+can take up to a minute. The free Key Value instance has no persistence, which this design
+tolerates: a restart only empties the queue, and the reconciler rebuilds it from Postgres.
+`TRUST_PROXY=1` trusts exactly Render's load balancer, so a client can't spoof its address with
+a leading `X-Forwarded-For` entry. Locally, compose keeps the separate nginx container.
 
 ## Tests
 

@@ -8,6 +8,7 @@ export interface ApiConfig {
   port: number;
   fixturesDir: string;
   corsOrigins: string[];
+  uiDir: string | undefined;
   security: SecurityConfig;
 }
 
@@ -31,6 +32,7 @@ export function loadConfig(): ApiConfig {
       redisUrl,
       port: Number(process.env.PORT ?? 3000),
       fixturesDir: process.env.FIXTURES_DIR ?? join(__dirname, '../../../../fixtures'),
+      uiDir: process.env.SERVE_UI_DIR || undefined,
       corsOrigins: (process.env.CORS_ORIGIN ?? '').split(',').map((origin) => origin.trim()).filter(Boolean),
       security: {
         rateLimitWindowMs: numberFromEnv('RATE_LIMIT_WINDOW_MS', RATE_LIMIT_DEFAULTS.windowMs),

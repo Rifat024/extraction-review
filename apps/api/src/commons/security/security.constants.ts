@@ -30,3 +30,5 @@ export const REDIS_KEYS = {
 export const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
 export const JSON_BODY_LIMIT = '50kb';
+
+export const STATIC_MAX_AGE = '1h';
