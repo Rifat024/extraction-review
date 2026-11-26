@@ -1,5 +1,5 @@
-# Render Blueprint. The API container also serves the UI, so the UI calls the API on its own
-# origin: no cross-service hostnames to guess and no CORS.
+# Render Blueprint, free tier only. One container runs the API (which also serves the UI on the
+# same origin) and the worker as a supervised second process; Postgres and Key Value are free.
 databases:
   - name: extraction-review-db
     plan: free
@@ -20,26 +20,13 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerCommand: sh -c "pnpm --filter @lomi/db migrate:deploy && pnpm --filter @lomi/api seed && node apps/api/dist/main.js"
+    dockerCommand: sh scripts/render-start.sh
     healthCheckPath: /health
     envVars:
       - key: SERVE_UI_DIR
         value: /repo/apps/web/dist
       - key: TRUST_PROXY
         value: "1"
-      - key: DATABASE_URL
-        fromDatabase: { name: extraction-review-db, property: connectionString }
-      - key: REDIS_URL
-        fromService: { type: keyvalue, name: extraction-review-redis, property: connectionString }
-
-  - type: worker
-    name: extraction-review-worker
-    runtime: docker
-    plan: 0.5c-512mb
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    dockerCommand: node apps/worker/dist/main.js
-    envVars:
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_MODEL

@@ -252,22 +252,29 @@ Not done here, needed before production: authentication and per-tenant authoriza
 
 ## Deploy (Render)
 
-`render.yaml` is a Render Blueprint for the whole system:
+`render.yaml` is a Render Blueprint that runs entirely on free plans:
 
 | Piece | Render type | Plan |
 |---|---|---|
-| API + UI | Docker web service; serves the built UI from the same origin, runs migrations and the idempotent seed on start, `/health` check | free |
-| Worker | Docker background worker | `0.5c-512mb` (Render has no free workers) |
+| API + UI + worker | one Docker web service: `scripts/render-start.sh` migrates, seeds, starts the worker under a restart loop, then runs the API, which serves the built UI on the same origin | free |
 | Postgres | database, private network only | free |
 | Redis | Key Value, private network only, `noeviction` | free |
 
-In Render: **New → Blueprint**, pick this repository, and enter `ANTHROPIC_API_KEY` when prompted.
-Serving the UI from the API container keeps one origin, so there are no service hostnames to
-hard-code and no CORS to open. The free web service sleeps after inactivity, so the first request
-can take up to a minute. The free Key Value instance has no persistence, which this design
-tolerates: a restart only empties the queue, and the reconciler rebuilds it from Postgres.
-`TRUST_PROXY=1` trusts exactly Render's load balancer, so a client can't spoof its address with
-a leading `X-Forwarded-For` entry. Locally, compose keeps the separate nginx container.
+In Render: **New → Blueprint**, use the public repository URL, and enter `ANTHROPIC_API_KEY`.
+
+Trade-offs of the free tier, all covered by the design:
+- Render has no free background worker, so the worker shares the web container. It is still a
+  separate process, so a crash in one doesn't take down the other; locally and on paid plans it
+  is its own service.
+- The free service sleeps after ~15 minutes without traffic, which pauses the worker too. On wake
+  the reconciler re-queues any unfinished extraction from Postgres, so nothing is lost; the first
+  request after a sleep can take up to a minute.
+- The free Key Value instance has no persistence; a restart only empties the queue, which the
+  reconciler rebuilds.
+
+Serving the UI from the API keeps one origin, so there are no service hostnames to hard-code and
+no CORS to open. `TRUST_PROXY=1` trusts exactly Render's load balancer, so a client can't spoof
+its address with a leading `X-Forwarded-For` entry.
 
 ## Tests
 
