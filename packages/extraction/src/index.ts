@@ -1,5 +1,6 @@
 export * from './anthropic-extractor';
 export * from './carry-over';
+export * from './cost';
 export * from './errors';
 export * from './extraction.constants';
 export * from './extraction.interfaces';

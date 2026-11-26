@@ -87,6 +87,13 @@ export interface ValueView {
   previous: PreviousValueView | null;
 }
 
+export interface ExtractionUsageView {
+  model: string | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  costUsd: number | null;
+}
+
 export interface VersionSummary {
   id: string;
   versionNumber: number;
@@ -94,6 +101,7 @@ export interface VersionSummary {
   failureReason: string | null;
   attempts: number;
   baseVersionNumber: number | null;
+  extraction: ExtractionUsageView | null;
   createdAt: string;
 }
 

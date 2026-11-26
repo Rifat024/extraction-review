@@ -1,33 +1,85 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json", "eslint.config.mjs"],
+  "globalDependencies": [
+    "tsconfig.base.json",
+    "eslint.config.mjs"
+  ],
   "tasks": {
     "db:generate": {
-      "inputs": ["prisma/schema.prisma"],
+      "inputs": [
+        "prisma/schema.prisma"
+      ],
       "outputs": []
     },
     "build": {
-      "dependsOn": ["^build", "db:generate"],
-      "inputs": ["src/**", "package.json", "tsconfig*.json", "vite.config.ts", "index.html"],
-      "outputs": ["dist/**"]
+      "dependsOn": [
+        "^build",
+        "db:generate"
+      ],
+      "inputs": [
+        "src/**",
+        "package.json",
+        "tsconfig*.json",
+        "vite.config.ts",
+        "index.html"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
     },
     "typecheck": {
-      "dependsOn": ["^build", "db:generate"],
-      "inputs": ["src/**", "test/**", "tsconfig*.json"]
+      "dependsOn": [
+        "^build",
+        "db:generate"
+      ],
+      "inputs": [
+        "src/**",
+        "test/**",
+        "tsconfig*.json"
+      ]
     },
     "lint": {
-      "dependsOn": ["^build"],
-      "inputs": ["src/**", "test/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "src/**",
+        "test/**"
+      ]
     },
     "test": {
-      "dependsOn": ["^build", "db:generate"],
-      "inputs": ["src/**", "test/**", "vitest.config.ts"],
-      "env": ["DATABASE_URL", "REDIS_URL", "INTEGRATION"]
+      "dependsOn": [
+        "^build",
+        "db:generate"
+      ],
+      "inputs": [
+        "src/**",
+        "test/**",
+        "vitest.config.ts"
+      ],
+      "env": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "INTEGRATION"
+      ]
     },
     "dev": {
-      "dependsOn": ["^build", "db:generate"],
+      "dependsOn": [
+        "^build",
+        "db:generate"
+      ],
       "cache": false,
       "persistent": true
+    },
+    "eval": {
+      "dependsOn": [
+        "build"
+      ],
+      "cache": false,
+      "env": [
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_MODEL"
+      ]
     }
   }
 }

@@ -72,6 +72,14 @@ export class ExtractionRepository {
     }
   }
 
+  async countRunsSince(since: Date): Promise<number> {
+    try {
+      return await this.prisma.extractionRun.count({ where: { startedAt: { gte: since } } });
+    } catch (err: any) {
+      throw new Error(`run count failed: ${err?.message}`);
+    }
+  }
+
   async saveParsedText(claim: ClaimedVersion, parsedText: string): Promise<void> {
     try {
       await this.prisma.documentVersion.updateMany({
@@ -146,7 +154,16 @@ export class ExtractionRepository {
         }
         await transaction.extractionRun.update({
           where: { id: runId },
-          data: { outcome: 'succeeded', finishedAt: new Date(), model: llm.model, prompt: llm.prompt, rawResponse: llm.rawResponse as Prisma.InputJsonValue },
+          data: {
+            outcome: 'succeeded',
+            finishedAt: new Date(),
+            model: llm.model,
+            prompt: llm.prompt,
+            rawResponse: llm.rawResponse as Prisma.InputJsonValue,
+            inputTokens: llm.usage.inputTokens,
+            outputTokens: llm.usage.outputTokens,
+            costUsd: llm.usage.costUsd,
+          },
         });
         return 'committed';
       });

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EXPECTED_FIELDS } from '@lomi/contracts';
-import { ExtractionError, parsePdfText, validateExtraction, type Extractor } from '@lomi/extraction';
+import { CONFIG_ERRORS, ExtractionError, parsePdfText, validateExtraction, type Extractor } from '@lomi/extraction';
+import type { WorkerConfig } from '../../commons/config';
 import { logger } from '../../commons/logger';
-import { EXTRACTOR, LEASE } from './extraction.constants';
+import { EXTRACTOR, LEASE, WORKER_CONFIG } from './extraction.constants';
 import { ExtractionRepository } from './extraction.repository';
 import type { ClaimedVersion, RunResult } from './dto/extraction.interfaces';
 
@@ -11,7 +12,26 @@ export class ExtractionService {
   constructor(
     private readonly repository: ExtractionRepository,
     @Inject(EXTRACTOR) private readonly extractor: Extractor,
+    @Inject(WORKER_CONFIG) private readonly config: Pick<WorkerConfig, 'dailyExtractionLimit'>,
   ) {}
+
+  /**
+   * Caps model calls per UTC day so a public deployment cannot run up the API bill. The count
+   * includes the run just started; concurrent workers can overshoot by at most their concurrency.
+   */
+  private async assertWithinDailyLimit(): Promise<void> {
+    try {
+      const startOfDay = new Date();
+      startOfDay.setUTCHours(0, 0, 0, 0);
+      const runsToday = await this.repository.countRunsSince(startOfDay);
+      if (runsToday > this.config.dailyExtractionLimit) {
+        throw new ExtractionError('quota', CONFIG_ERRORS.dailyLimitReached);
+      }
+    } catch (err: any) {
+      if (err instanceof ExtractionError) throw err;
+      throw new Error(`daily limit check failed: ${err?.message}`);
+    }
+  }
 
   /**
    * Runs one extraction attempt for a version. Safe to call any number of times for the same
@@ -50,6 +70,7 @@ export class ExtractionService {
       heartbeat = setInterval(() => this.renewLease(claim), LEASE.heartbeatMs);
       const parsedText = claim.parsedText ?? await parsePdfText(claim.fileData);
       if (claim.parsedText === null) await this.repository.saveParsedText(claim, parsedText);
+      await this.assertWithinDailyLimit();
       const fields = EXPECTED_FIELDS[claim.documentType];
       const llm = await this.extractor.extract({ documentType: claim.documentType, fields, documentText: parsedText });
       const values = validateExtraction(fields, llm.fields, parsedText);

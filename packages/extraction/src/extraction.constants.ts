@@ -7,7 +7,15 @@ export const EXTRACTION_LIMITS = {
 
 export const DEFAULT_MODEL = 'claude-opus-5-5';
 
+/** USD per million tokens, used to estimate the cost recorded on each extraction run. */
+export const MODEL_PRICING_PER_MILLION: Record<string, { input: number; output: number }> = {
+  'claude-opus-5-5': { input: 4, output: 20 },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+};
+
 export const CONFIG_ERRORS = {
+  dailyLimitReached: 'The daily extraction limit for this deployment has been reached. Retry after 00:00 UTC.',
   missingApiKey: 'ANTHROPIC_API_KEY is not configured for the worker. Add it to .env, restart the worker, then retry.',
 } as const;
 

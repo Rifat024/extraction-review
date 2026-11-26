@@ -2,6 +2,7 @@ import { Prisma } from '@lomi/db';
 import {
   DOCUMENT_TYPES,
   type DocumentType,
+  type ExtractionUsageView,
   type FieldValueType,
   type PreviousValueView,
   type ProgressCounts,
@@ -30,6 +31,12 @@ export const VERSION_SUMMARY_SELECT = {
   createdAt: true,
   updatedAt: true,
   baseVersion: { select: { versionNumber: true } },
+  runs: {
+    where: { outcome: 'succeeded' },
+    orderBy: { startedAt: 'desc' },
+    take: 1,
+    select: { model: true, inputTokens: true, outputTokens: true, costUsd: true },
+  },
 } satisfies Prisma.DocumentVersionSelect;
 
 type ReviewRow = Prisma.ReviewGetPayload<{ include: typeof REVIEW_INCLUDE }>;
@@ -92,6 +99,20 @@ export function toValueView(row: ValueRow): ValueView {
   }
 }
 
+function toUsageView(run: VersionRow['runs'][number] | undefined): ExtractionUsageView | null {
+  try {
+    if (!run) return null;
+    return {
+      model: run.model,
+      inputTokens: run.inputTokens,
+      outputTokens: run.outputTokens,
+      costUsd: run.costUsd === null ? null : Number(run.costUsd),
+    };
+  } catch (err: any) {
+    throw new Error(`usage view mapping failed: ${err?.message}`);
+  }
+}
+
 export function toVersionSummary(row: VersionRow): VersionSummary {
   try {
     return {
@@ -101,6 +122,7 @@ export function toVersionSummary(row: VersionRow): VersionSummary {
       failureReason: row.failureReason,
       attempts: row.attempts,
       baseVersionNumber: row.baseVersion?.versionNumber ?? null,
+      extraction: toUsageView(row.runs[0]),
       createdAt: row.createdAt.toISOString(),
     };
   } catch (err: any) {

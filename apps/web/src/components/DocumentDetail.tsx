@@ -1,4 +1,4 @@
-import type { ValueView } from '@lomi/contracts';
+import type { ExtractionUsageView, ValueView } from '@lomi/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ChangeEvent } from 'react';
 import { api } from '../api';
@@ -8,6 +8,17 @@ import { DocumentText } from './DocumentText';
 import { ProgressBar } from './ProgressBar';
 import { StatusBadge } from './StatusBadge';
 import { ValueCard } from './ValueCard';
+
+function formatUsage(usage: ExtractionUsageView): string {
+  try {
+    const tokens = (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0);
+    const cost = usage.costUsd === null ? 'cost unknown' : 'USD ' + usage.costUsd.toFixed(4);
+    return `${usage.model ?? 'model unknown'} · ${tokens.toLocaleString()} tokens · ${cost}`;
+  } catch (err: any) {
+    console.error('usage formatting failed', err?.message);
+    return '';
+  }
+}
 
 interface DocumentDetailProps {
   documentId: string;
@@ -127,6 +138,7 @@ export function DocumentDetail({ documentId, version }: DocumentDetailProps) {
               : 'All values reviewed'}
           </span>
         )}
+        {viewed.extraction && <span className="meta usage">{formatUsage(viewed.extraction)}</span>}
         {isCurrent && <ProgressBar progress={data.progress} />}
       </section>
 

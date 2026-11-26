@@ -168,7 +168,27 @@ What happens in each failure case:
      has to be contained in it. This catches a real quote paired with the wrong number (e.g.
      subtotal quoted, total claimed).
   4. A field the model could not find is a gap with the model's reason, never a guess.
-- The prompt and raw response of every attempt are stored on `ExtractionRun`.
+- The prompt, raw response, model, token counts and estimated cost of every attempt are stored on
+  `ExtractionRun`, and the UI shows the model, tokens and cost for each extracted version.
+- **Cost guard**: the worker stops calling the model after `DAILY_EXTRACTION_LIMIT` runs per UTC day
+  (200 by default, 50 on the public Render deployment). Further documents fail visibly with the
+  reason and can be retried after midnight UTC, so a public demo cannot run up the API bill.
+
+### Accuracy and cost check
+
+`fixtures/expected-values.json` is ground truth for all four fixture versions (21 fields, including
+the field that must be a gap). `pnpm eval` runs the real pipeline (PDF parse, model, evidence
+validation) on every fixture, scores each field, flags any value invented for a field the document
+doesn't contain, and prints tokens and estimated cost. It exits non-zero on any wrong field, so it
+can gate a prompt or model change. Latest run:
+
+```
+Model: claude-opus-5-5
+Accuracy: 21/21 fields (100.0%), hallucinated values: 0
+Usage: 5897 input + 1398 output tokens, estimated cost USD 0.0515
+```
+
+It calls the paid API (a few cents per run), so it runs on demand rather than in CI.
 
 ## Re-extraction and carry-over
 
@@ -291,6 +311,12 @@ docker compose up -d postgres redis
 pnpm test
 ```
 
+GitHub Actions runs on every push and pull request: build, lint, typecheck and the full test suite
+against real Postgres and Redis service containers; `pnpm audit` failing on high or critical
+advisories; both Docker images building; and CodeQL security analysis (also weekly). High and
+critical advisories in transitive dev tooling (vitest's `tinypool`, the Prisma CLI's config
+loader) are pinned to patched versions with pnpm overrides.
+
 The tests cover the parts most likely to break:
 
 - `packages/extraction`: evidence validation against the real fixture PDFs (hallucinated quote
@@ -320,7 +346,7 @@ Tests use separate databases (`lomi_test`, `lomi_api_test`) and Redis DBs 1 and 
 - **OCR.** Scanned PDFs with no text layer fail with a clear reason (`PDF contains no extractable
   text`) rather than being sent to a vision model.
 - **Per-field confidence and multi-page citations.** Evidence is a passage, not page + offsets.
-- **Live LLM tests in CI.** The real model is exercised manually (see below); CI uses a stub.
+- **Live LLM tests in CI.** The real model is exercised by `pnpm eval` on demand; CI uses a stub.
 - **Next:** dead-letter view of `failed` runs with the stored prompt/response; a reviewer
   activity log; keyboard-driven review (j/k, a, c).
 

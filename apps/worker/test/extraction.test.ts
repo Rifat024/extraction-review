@@ -6,7 +6,7 @@ describe('extraction coordination', () => {
   let harness: Harness;
 
   beforeAll(() => { harness = createHarness(); });
-  beforeEach(async () => { await resetDatabase(harness); harness.extractor.failure = null; harness.extractor.delayMs = 0; harness.extractor.calls = 0; });
+  beforeEach(async () => { await resetDatabase(harness); harness.extractor.failure = null; harness.extractor.delayMs = 0; harness.extractor.calls = 0; harness.limits.dailyExtractionLimit = 1000; });
   afterAll(async () => { await harness.queue.close(); await harness.prisma.$disconnect(); });
 
   const valuesOf = (versionId: string) =>
@@ -20,6 +20,26 @@ describe('extraction coordination', () => {
     const version = await harness.prisma.documentVersion.findUniqueOrThrow({ where: { id: versionId } });
     expect(version).toMatchObject({ status: 'extracted', attempts: 1 });
     expect(version.parsedText).toContain('Invoice Number: INV-2025-0847');
+  });
+
+  it('records token usage and cost on the successful run', async () => {
+    const { versionId } = await createInvoice(harness);
+    await harness.service.runExtraction(versionId);
+    const run = await harness.prisma.extractionRun.findFirstOrThrow({ where: { versionId } });
+    expect(run).toMatchObject({ outcome: 'succeeded', inputTokens: 900, outputTokens: 300 });
+    expect(Number(run.costUsd)).toBeCloseTo(0.0096);
+  });
+
+  it('stops calling the model once the daily limit is reached and fails visibly', async () => {
+    harness.limits.dailyExtractionLimit = 1;
+    const first = await createInvoice(harness);
+    const second = await createInvoice(harness);
+    expect(await harness.service.runExtraction(first.versionId)).toBe('committed');
+    expect(await harness.service.runExtraction(second.versionId)).toBe('failed');
+    expect(harness.extractor.calls).toBe(1);
+    const blocked = await harness.prisma.documentVersion.findUniqueOrThrow({ where: { id: second.versionId } });
+    expect(blocked.status).toBe('failed');
+    expect(blocked.failureReason).toMatch(/daily extraction limit/i);
   });
 
   it('lets only one of two concurrent runs do the work', async () => {
@@ -45,7 +65,7 @@ describe('extraction coordination', () => {
       runId: staleRunId,
       parsedText: 'stale',
       values: [],
-      llm: { model: 'fake', prompt: 'p', rawResponse: {}, fields: {} },
+      llm: { model: 'fake', prompt: 'p', rawResponse: {}, fields: {}, usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 } },
     });
     expect(outcome).toBe('lost_claim');
     expect(await valuesOf(versionId)).toHaveLength(5);

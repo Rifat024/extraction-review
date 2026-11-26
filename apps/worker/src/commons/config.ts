@@ -4,6 +4,7 @@ export interface WorkerConfig {
   anthropicApiKey: string | undefined;
   anthropicModel: string | undefined;
   concurrency: number;
+  dailyExtractionLimit: number;
 }
 
 export function loadConfig(): WorkerConfig {
@@ -17,6 +18,7 @@ export function loadConfig(): WorkerConfig {
       anthropicApiKey: process.env.ANTHROPIC_API_KEY || undefined,
       anthropicModel: process.env.ANTHROPIC_MODEL || undefined,
       concurrency: Number(process.env.WORKER_CONCURRENCY ?? 3),
+      dailyExtractionLimit: Number(process.env.DAILY_EXTRACTION_LIMIT ?? 200),
     };
   } catch (err: any) {
     console.error('worker config invalid', err?.message);

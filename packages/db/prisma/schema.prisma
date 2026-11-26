@@ -80,13 +80,17 @@ model ExtractionRun {
   attempt     Int
   model       String?
   prompt      String?
-  rawResponse Json?
-  outcome     RunOutcome      @default(running)
-  error       String?
-  startedAt   DateTime        @default(now())
-  finishedAt  DateTime?
+  rawResponse  Json?
+  inputTokens  Int?
+  outputTokens Int?
+  costUsd      Decimal?        @db.Decimal(10, 6)
+  outcome      RunOutcome      @default(running)
+  error        String?
+  startedAt    DateTime        @default(now())
+  finishedAt   DateTime?
 
   @@index([versionId])
+  @@index([startedAt])
 }
 
 model ExtractedValue {

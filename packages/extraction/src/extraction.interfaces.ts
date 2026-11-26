@@ -14,11 +14,18 @@ export interface ExtractionRequest {
   documentText: string;
 }
 
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number | null;
+}
+
 export interface LlmExtractionResult {
   model: string;
   prompt: string;
   rawResponse: unknown;
   fields: RawExtraction;
+  usage: TokenUsage;
 }
 
 export interface Extractor {
@@ -38,4 +45,4 @@ export interface ComparableValue {
   evidence: string | null;
 }
 
-export type ExtractionErrorKind = 'parse' | 'llm_transient' | 'llm_permanent' | 'llm_output';
+export type ExtractionErrorKind = 'parse' | 'llm_transient' | 'llm_permanent' | 'llm_output' | 'quota';

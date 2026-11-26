@@ -76,6 +76,7 @@ input, select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--b
 .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; margin: 1rem 0; }
 .summary .progress { margin-left: auto; }
 .notice { color: var(--info); }
+.usage { margin: 0; }
 
 .review-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .values h2:first-child { margin-top: 0; }

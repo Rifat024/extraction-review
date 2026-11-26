@@ -38,7 +38,7 @@ export class FakeExtractor implements Extractor {
     if (this.delayMs) await new Promise((resolve) => setTimeout(resolve, this.delayMs));
     if (this.failure) throw this.failure;
     const fields = request.documentText.includes('INVOICE (REVISED)') ? INVOICE_V2 : INVOICE_V1;
-    return { model: 'fake', prompt: 'prompt', rawResponse: { fields }, fields };
+    return { model: 'fake', prompt: 'prompt', rawResponse: { fields }, fields, usage: { inputTokens: 900, outputTokens: 300, costUsd: 0.0096 } };
   }
 }
 
@@ -50,10 +50,11 @@ export function createHarness() {
   const prisma = new PrismaService();
   const extractor = new FakeExtractor();
   const repository = new ExtractionRepository(prisma);
-  const service = new ExtractionService(repository, extractor);
+  const limits = { dailyExtractionLimit: 1000 };
+  const service = new ExtractionService(repository, extractor, limits);
   const queue = createExtractionQueue(TEST_REDIS_URL);
   const reconciler = new ReconcilerService(repository, queue);
-  return { prisma, extractor, repository, service, queue, reconciler };
+  return { prisma, extractor, repository, service, queue, reconciler, limits };
 }
 
 export type Harness = ReturnType<typeof createHarness>;
