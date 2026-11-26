@@ -1,6 +1,6 @@
 import type { Comparison, DocumentType, ReviewState, VersionStatus } from '@lomi/contracts';
 
-export const API_BASE = '/api';
+export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '/api';
 export const POLL_INTERVAL_MS = 2000;
 
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {

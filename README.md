@@ -252,12 +252,22 @@ Not done here, needed before production: authentication and per-tenant authoriza
 
 ## Deploy (Render)
 
-`render.yaml` is a Render Blueprint that mirrors the compose stack with the same Dockerfiles:
-Postgres, Key Value (Redis), a private API service (runs migrations and the idempotent seed on
-start), a background worker, and the public nginx web service. In Render: **New → Blueprint**,
-pick this repository, and enter `ANTHROPIC_API_KEY` when prompted. The free Key Value instance
-has no persistence, which this design tolerates: a restart only empties the queue, and the
-reconciler rebuilds it from Postgres.
+`render.yaml` is a Render Blueprint for the whole system:
+
+| Piece | Render type | Plan |
+|---|---|---|
+| UI | static site, calls the API directly (CORS allows only the UI origin) | free |
+| API | Docker web service; runs migrations and the idempotent seed on start, `/health` check | free |
+| Worker | Docker background worker | `0.5c-512mb` (Render has no free workers) |
+| Postgres | database, private network only | free |
+| Redis | Key Value, private network only, `noeviction` | free |
+
+In Render: **New → Blueprint**, pick this repository, and enter `ANTHROPIC_API_KEY` when prompted.
+The free API sleeps after inactivity, so the first request can take up to a minute. The free Key
+Value instance has no persistence, which this design tolerates: a restart only empties the
+queue, and the reconciler rebuilds it from Postgres. The UI calls the API cross-origin instead
+of through a proxy so the API sees each client's real IP (`TRUST_PROXY=1`, Render's load
+balancer) for rate limiting and bans.
 
 ## Tests
 

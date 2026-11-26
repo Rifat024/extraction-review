@@ -15,11 +15,12 @@ export function configureHttp(app: NestExpressApplication, config: ApiConfig, he
     const { trustProxy } = config.security;
     app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
     app.disable('x-powered-by');
-    app.use(helmet());
+    const crossOrigin = config.corsOrigins.length > 0;
+    app.use(helmet({ crossOriginResourcePolicy: { policy: crossOrigin ? 'cross-origin' : 'same-origin' } }));
     app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
     app.useBodyParser('urlencoded', { limit: JSON_BODY_LIMIT, extended: false });
     app.useGlobalFilters(new AllExceptionsFilter());
-    if (config.corsOrigin) app.enableCors({ origin: config.corsOrigin });
+    if (crossOrigin) app.enableCors({ origin: config.corsOrigins, methods: ['GET', 'POST'] });
   } catch (err: any) {
     logger.error({ err: err?.message }, 'http hardening failed');
     throw err;

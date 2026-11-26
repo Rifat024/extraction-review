@@ -1,3 +1,5 @@
+# Render Blueprint. Service URLs below assume Render grants these names as onrender.com
+# subdomains; if Render adds a suffix, update CORS_ORIGIN, VITE_API_BASE and the CSP to match.
 databases:
   - name: extraction-review-db
     plan: free
@@ -12,18 +14,19 @@ services:
     maxmemoryPolicy: noeviction
     ipAllowList: []
 
-  - type: pserv
+  - type: web
     name: extraction-review-api
     runtime: docker
-    plan: starter
+    plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
     dockerCommand: sh -c "pnpm --filter @lomi/db migrate:deploy && pnpm --filter @lomi/api seed && node apps/api/dist/main.js"
+    healthCheckPath: /health
     envVars:
-      - key: PORT
-        value: "3000"
       - key: TRUST_PROXY
-        value: 10.0.0.0/8
+        value: "1"
+      - key: CORS_ORIGIN
+        value: https://extraction-review-ui.onrender.com
       - key: DATABASE_URL
         fromDatabase: { name: extraction-review-db, property: connectionString }
       - key: REDIS_URL
@@ -32,7 +35,7 @@ services:
   - type: worker
     name: extraction-review-worker
     runtime: docker
-    plan: starter
+    plan: 0.5c-512mb
     dockerfilePath: ./Dockerfile
     dockerContext: .
     dockerCommand: node apps/worker/dist/main.js
@@ -47,13 +50,22 @@ services:
         fromService: { type: keyvalue, name: extraction-review-redis, property: connectionString }
 
   - type: web
-    name: extraction-review-web
-    runtime: docker
-    plan: starter
-    dockerfilePath: ./apps/web/Dockerfile
-    dockerContext: .
+    name: extraction-review-ui
+    runtime: static
+    buildCommand: npx -y pnpm@12.16.1 install --frozen-lockfile --filter "@lomi/web..." && npx -y pnpm@12.16.1 turbo run build --filter=@lomi/web
+    staticPublishPath: ./apps/web/dist
     envVars:
-      - key: API_UPSTREAM
-        fromService: { type: pserv, name: extraction-review-api, property: hostport }
-      - key: TRUSTED_PROXY_CIDR
-        value: 10.0.0.0/8
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_BASE
+        value: https://extraction-review-api.onrender.com
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; connect-src 'self' https://extraction-review-api.onrender.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer

@@ -14,6 +14,7 @@ const SECURITY_ENV = {
   IP_BAN_STRIKES: '2',
   BLOCKED_IPS: '203.0.113.9',
   TRUST_PROXY: 'loopback',
+  CORS_ORIGIN: 'https://ui.example.test',
 };
 
 describe('API security', () => {
@@ -58,6 +59,16 @@ describe('API security', () => {
     expect((await from('198.51.100.2').expect(403)).body.code).toBe('IP_BLOCKED');
 
     await from('198.51.100.3').expect(200);
+  });
+
+  it('allows cross-origin calls only from the configured UI origin and keeps health unthrottled', async () => {
+    const allowed = await from('198.51.100.4').set('Origin', 'https://ui.example.test').expect(200);
+    expect(allowed.headers['access-control-allow-origin']).toBe('https://ui.example.test');
+    const other = await from('198.51.100.5').set('Origin', 'https://evil.example.test').expect(200);
+    expect(other.headers['access-control-allow-origin']).toBeUndefined();
+    for (let index = 0; index < 6; index += 1) {
+      await request(app.getHttpServer()).get('/health').set('X-Forwarded-For', '198.51.100.6').expect(200, { status: 'ok' });
+    }
   });
 
   it('rejects denylisted addresses outright', async () => {
