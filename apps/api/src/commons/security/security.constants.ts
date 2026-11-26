@@ -31,4 +31,7 @@ export const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
 export const JSON_BODY_LIMIT = '50kb';
 
-export const STATIC_MAX_AGE = '1h';
+export const STATIC_CACHE = {
+  page: 'no-cache',
+  hashedAsset: 'public, max-age=31536000, immutable',
+} as const;

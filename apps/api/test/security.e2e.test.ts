@@ -82,6 +82,7 @@ describe('API security', () => {
     const page = await request(app.getHttpServer()).get('/').expect(200);
     expect(page.headers['content-type']).toContain('text/html');
     expect(page.text).toContain('<div id="root">');
+    expect(page.headers['cache-control']).toBe('no-cache');
   });
 
   it('uses the configured client-IP header when the edge provides one', async () => {
