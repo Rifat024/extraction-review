@@ -42,6 +42,8 @@ export function loadConfig(): ApiConfig {
         banStrikeWindowMs: numberFromEnv('IP_BAN_STRIKE_WINDOW_MS', IP_BAN_DEFAULTS.strikeWindowMs),
         banMs: numberFromEnv('IP_BAN_MS', IP_BAN_DEFAULTS.banMs),
         trustProxy: process.env.TRUST_PROXY ?? 'loopback',
+        clientIpHeader: process.env.CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
+        logIpHeaders: process.env.LOG_IP_HEADERS === 'true',
       },
     };
   } catch (err: any) {

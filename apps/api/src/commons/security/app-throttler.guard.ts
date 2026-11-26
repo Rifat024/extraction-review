@@ -1,4 +1,4 @@
-import { ExecutionContext, Injectable } from '@nestjs/common';
+import { ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   InjectThrottlerOptions,
@@ -9,7 +9,10 @@ import {
   type ThrottlerStorage,
 } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { API_CONFIG } from '../commons.constants';
+import type { ApiConfig } from '../config';
 import { logger } from '../logger';
+import { resolveClientIp } from './client-ip';
 import { apiError } from '../service-result';
 import { IpBlockService } from './ip-block.service';
 
@@ -21,15 +24,26 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     @InjectThrottlerStorage() storage: ThrottlerStorage,
     reflector: Reflector,
     private readonly ipBlockService: IpBlockService,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {
     super(options, storage, reflector);
+  }
+
+  protected override async getTracker(request: Record<string, unknown>): Promise<string> {
+    try {
+      return resolveClientIp(request as unknown as Request, this.config.security);
+    } catch (err: any) {
+      logger.error({ err: err?.message }, 'throttle tracker failed');
+      return '';
+    }
   }
 
   protected override async throwThrottlingException(context: ExecutionContext, detail: ThrottlerLimitDetail): Promise<void> {
     try {
       const request = context.switchToHttp().getRequest<Request>();
-      logger.warn({ ip: request.ip, path: request.path, limit: detail.limit }, 'rate limit exceeded');
-      await this.ipBlockService.recordStrike(request.ip ?? '');
+      const ip = resolveClientIp(request, this.config.security);
+      logger.warn({ ip, path: request.path, limit: detail.limit }, 'rate limit exceeded');
+      await this.ipBlockService.recordStrike(ip);
     } catch (err: any) {
       logger.error({ err: err?.message }, 'rate limit strike handling failed');
     }

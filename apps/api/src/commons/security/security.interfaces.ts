@@ -13,4 +13,6 @@ export interface SecurityConfig {
   banStrikeWindowMs: number;
   banMs: number;
   trustProxy: string;
+  clientIpHeader: string | undefined;
+  logIpHeaders: boolean;
 }

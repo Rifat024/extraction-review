@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { API_CONFIG } from '../src/commons/commons.constants';
+import type { ApiConfig } from '../src/commons/config';
 import { configureHttp } from '../src/commons/security/http-hardening';
 import { REDIS_CLIENT } from '../src/commons/security/security.constants';
 
@@ -81,6 +82,20 @@ describe('API security', () => {
     const page = await request(app.getHttpServer()).get('/').expect(200);
     expect(page.headers['content-type']).toContain('text/html');
     expect(page.text).toContain('<div id="root">');
+  });
+
+  it('uses the configured client-IP header when the edge provides one', async () => {
+    const config = app.get<ApiConfig>(API_CONFIG);
+    config.security.clientIpHeader = 'cf-connecting-ip';
+    try {
+      const fromEdge = (ip: string) => request(app.getHttpServer()).get('/documents')
+        .set('CF-Connecting-IP', ip).set('X-Forwarded-For', `10.9.9.${Math.floor(Math.random() * 200)}`);
+      for (let index = 0; index < 3; index += 1) await fromEdge('198.51.100.20').expect(200);
+      expect((await fromEdge('198.51.100.20').expect(429)).body.code).toBe('RATE_LIMITED');
+      await fromEdge('198.51.100.21').expect(200);
+    } finally {
+      config.security.clientIpHeader = undefined;
+    }
   });
 
   it('rejects denylisted addresses outright', async () => {
